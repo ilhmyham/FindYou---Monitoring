@@ -152,3 +152,57 @@ export async function requireApiSession(
 
   return { ok: true, session };
 }
+
+export type MobileGuardResult =
+  | { ok: true; session: ActiveSession; token: string }
+  | { ok: false; response: NextResponse };
+
+/**
+ * Guard khusus endpoint /api/mobile/*.
+ * Wajib memakai Authorization: Bearer <token> dengan channel = 'mobile'
+ * dan akun role 'petugas' yang aktif serta belum di-soft-delete.
+ * Tidak pernah menerima cookie sesi web.
+ */
+export async function requireMobileSession(
+  request: Request
+): Promise<MobileGuardResult> {
+  const token = extractBearerToken(request);
+  if (!token) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Header Authorization Bearer token wajib disertakan untuk API mobile.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const session = await validateSessionToken(token, ["mobile"]);
+  if (!session) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Token sesi mobile tidak valid, telah berakhir, atau akun tidak aktif.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (session.user.role !== "petugas") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "API mobile hanya diizinkan untuk akun petugas." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { ok: true, session, token };
+}

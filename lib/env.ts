@@ -34,3 +34,17 @@ export function getAppTimezone(): string {
 export function getUploadDir(): string {
   return process.env.UPLOAD_DIR?.trim() || "./uploads";
 }
+
+const DEFAULT_MOBILE_SESSION_TTL_DAYS = 7;
+
+export function getMobileSessionTtlMs(): number {
+  const raw = process.env.MOBILE_SESSION_TTL_DAYS?.trim();
+  if (!raw) {
+    return DEFAULT_MOBILE_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+  }
+  const days = Number(raw);
+  if (!Number.isFinite(days) || days <= 0 || days > 90) {
+    return DEFAULT_MOBILE_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+  }
+  return Math.round(days * 24 * 60 * 60 * 1000);
+}

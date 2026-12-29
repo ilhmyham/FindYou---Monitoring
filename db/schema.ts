@@ -280,38 +280,59 @@ export const reportPhotos = pgTable(
   ]
 );
 
-export const editRequests = pgTable("edit_requests", {
-  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
-  reportId: uuid("report_id")
-    .notNull()
-    .references(() => reports.id),
-  requestedBy: bigint("requested_by", { mode: "number" })
-    .notNull()
-    .references(() => users.id),
-  reason: text("reason").notNull(),
-  status: requestStatusEnum("status").notNull().default("menunggu"),
-  decidedBy: bigint("decided_by", { mode: "number" }).references(
-    () => users.id
-  ),
-  decidedAt: timestamp("decided_at", { withTimezone: true }),
-});
+export const editRequests = pgTable(
+  "edit_requests",
+  {
+    id: bigint("id", { mode: "number" })
+      .generatedAlwaysAsIdentity()
+      .primaryKey(),
+    reportId: uuid("report_id")
+      .notNull()
+      .references(() => reports.id),
+    requestedBy: bigint("requested_by", { mode: "number" })
+      .notNull()
+      .references(() => users.id),
+    reason: text("reason").notNull(),
+    status: requestStatusEnum("status").notNull().default("menunggu"),
+    decidedBy: bigint("decided_by", { mode: "number" }).references(
+      () => users.id
+    ),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_edit_requests_report_status").on(table.reportId, table.status),
+  ]
+);
 
-export const reportEdits = pgTable("report_edits", {
-  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
-  reportId: uuid("report_id")
-    .notNull()
-    .references(() => reports.id),
-  editedBy: bigint("edited_by", { mode: "number" })
-    .notNull()
-    .references(() => users.id),
-  requestId: bigint("request_id", { mode: "number" }).references(
-    () => editRequests.id
-  ),
-  beforeData: jsonb("before_data").$type<Record<string, unknown>>().notNull(),
-  editedAt: timestamp("edited_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const reportEdits = pgTable(
+  "report_edits",
+  {
+    id: bigint("id", { mode: "number" })
+      .generatedAlwaysAsIdentity()
+      .primaryKey(),
+    reportId: uuid("report_id")
+      .notNull()
+      .references(() => reports.id),
+    editedBy: bigint("edited_by", { mode: "number" })
+      .notNull()
+      .references(() => users.id),
+    requestId: bigint("request_id", { mode: "number" }).references(
+      () => editRequests.id
+    ),
+    beforeData: jsonb("before_data")
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    editedAt: timestamp("edited_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_report_edits_report_edited_at").on(
+      table.reportId,
+      table.editedAt
+    ),
+  ]
+);
 
 export const attendances = pgTable(
   "attendances",

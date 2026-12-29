@@ -9,12 +9,15 @@ import {
   type SessionChannel,
   type UserRole,
 } from "@/db/schema";
-import { getAuthSecret, isSessionCookieSecure } from "@/lib/env";
+import {
+  getAuthSecret,
+  getMobileSessionTtlMs,
+  isSessionCookieSecure,
+} from "@/lib/env";
 
 export const SESSION_COOKIE_NAME = "pln_session";
 
 const WEB_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
-const MOBILE_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
 const LAST_USED_UPDATE_INTERVAL_MS = 5 * 60 * 1000; // 5 menit
 
 export interface AuthenticatedUser {
@@ -60,7 +63,7 @@ export async function createSession(
   const token = generateOpaqueToken();
   const tokenHash = hashSessionToken(token);
   const ttlMs =
-    channel === "web" ? WEB_SESSION_TTL_MS : MOBILE_SESSION_TTL_MS;
+    channel === "web" ? WEB_SESSION_TTL_MS : getMobileSessionTtlMs();
   const expiresAt = new Date(Date.now() + ttlMs);
 
   const [inserted] = await db
@@ -150,8 +153,12 @@ export async function validateSessionToken(
     return null;
   }
 
-  // Petugas khusus aplikasi mobile, tidak pernah diizinkan pada sesi web
+  // Petugas khusus aplikasi mobile, tidak pernah diizinkan pada sesi web;
+  // sebaliknya sesi mobile hanya untuk role petugas.
   if (row.channel === "web" && row.role === "petugas") {
+    return null;
+  }
+  if (row.channel === "mobile" && row.role !== "petugas") {
     return null;
   }
 
