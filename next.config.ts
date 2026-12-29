@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  serverExternalPackages: ["exceljs"],
   cacheComponents: false,
   partialPrefetching: false,
   turbopack: {

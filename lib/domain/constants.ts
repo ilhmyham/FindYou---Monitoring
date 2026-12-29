@@ -177,7 +177,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/import",
         icon: "file-spreadsheet",
         roles: ["superuser", "admin"],
-        available: false,
+        available: true,
       },
       {
         label: "Pengesahan",
