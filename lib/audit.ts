@@ -1,7 +1,7 @@
 import { db, type DbClient } from "@/db";
 import { auditLogs } from "@/db/schema";
 
-export type AuditAction = "create" | "update" | "delete";
+export type AuditAction = "create" | "update" | "delete" | "read" | "unmask";
 
 const SENSITIVE_KEYS = new Set([
   "password",

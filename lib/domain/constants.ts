@@ -86,6 +86,8 @@ export const AUDIT_ACTION_META: Record<AuditAction, DomainMeta> = {
   create: { label: "Tambah", tone: "success" },
   update: { label: "Ubah", tone: "info" },
   delete: { label: "Nonaktifkan / Hapus", tone: "danger" },
+  read: { label: "Lihat", tone: "neutral" },
+  unmask: { label: "Buka Masker NIK", tone: "warning" },
 };
 
 export const ACCOUNT_STATUS_META = {
@@ -144,7 +146,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/pelanggan",
         icon: "users-round",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
       {
         label: "Peta & Tracking",

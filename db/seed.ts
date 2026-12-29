@@ -1,7 +1,14 @@
 import "./register-env";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { db, pool } from "./index";
-import { customers, offices, settings, users } from "./schema";
+import {
+  arrears,
+  customers,
+  importBatches,
+  offices,
+  settings,
+  users,
+} from "./schema";
 import { hashPassword, isPasswordWithinBcryptLimit } from "../lib/auth/password";
 import { encryptNik } from "../lib/crypto/nik";
 
@@ -197,6 +204,8 @@ async function seedFictionalCustomers() {
 
     const latOffset = ((i % 10) - 5) * 0.0012;
     const lngOffset = (Math.floor(i / 10) - 2) * 0.0015;
+    const hasNoCoords = i === 49 || i === 50;
+    const hasTaggedCoords = !hasNoCoords && i % 5 === 0;
 
     await db.insert(customers).values({
       idpel,
@@ -209,13 +218,126 @@ async function seedFictionalCustomers() {
       gardu: `GD-${String(10 + (i % 6))}`,
       kodeBaca,
       hariBaca: String((i % 20) + 1).padStart(2, "0"),
-      sourceLat: Number((-6.2088 + latOffset).toFixed(6)),
-      sourceLng: Number((106.8456 + lngOffset).toFixed(6)),
+      sourceLat: hasNoCoords ? null : Number((-6.2088 + latOffset).toFixed(6)),
+      sourceLng: hasNoCoords ? null : Number((106.8456 + lngOffset).toFixed(6)),
+      taggedLat: hasTaggedCoords
+        ? Number((-6.2088 + latOffset + 0.00025).toFixed(6))
+        : null,
+      taggedLng: hasTaggedCoords
+        ? Number((106.8456 + lngOffset - 0.00018).toFixed(6))
+        : null,
+      taggedAt: hasTaggedCoords
+        ? new Date(Date.UTC(2026, 11, 28, 3, 15, 0))
+        : null,
       nikEncrypted,
       phone1: `08120000${String(1000 + i).slice(-4)}`,
       phone2: i % 2 === 0 ? `08570000${String(2000 + i).slice(-4)}` : null,
     });
     createdCount++;
+  }
+
+  return createdCount;
+}
+
+const FICTIONAL_KATEGORI = [
+  "EKSTRIM",
+  "HABIT",
+  "KHUSUS",
+  "MANDIRI",
+  "PELANGGAN BARU",
+  "PRIORITAS",
+];
+
+async function seedFictionalArrears(
+  superuserId: number,
+  petugasIds: number[]
+) {
+  if (petugasIds.length === 0) return 0;
+
+  const seedBatchName = "seed-fiktif-tahap-1.xlsx";
+  let [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(eq(importBatches.fileName, seedBatchName))
+    .limit(1);
+
+  if (!batch) {
+    const [createdBatch] = await db
+      .insert(importBatches)
+      .values({
+        fileName: seedBatchName,
+        uploadedBy: superuserId,
+        rowCount: 50,
+      })
+      .returning();
+    batch = createdBatch;
+  }
+
+  const seededCustomers = await db
+    .select({ id: customers.id, idpel: customers.idpel })
+    .from(customers)
+    .where(like(customers.idpel, "530001%"));
+
+  let createdCount = 0;
+
+  for (let idx = 0; idx < seededCustomers.length; idx++) {
+    const customer = seededCustomers[idx];
+    const seq = Number(customer.idpel.slice(-6)) || idx + 1;
+    const officerId = petugasIds[(seq - 1) % petugasIds.length];
+    const lbr = ((seq - 1) % 3) + 1;
+    const blAkhir = "202612";
+    const blAwal =
+      lbr === 1 ? "202612" : lbr === 2 ? "202611" : "202610";
+    const rptag = 125_000 + ((seq * 47_500) % 1_850_000);
+    const rpbk = lbr * 15_000;
+    const total = rptag + rpbk;
+    const kategori = FICTIONAL_KATEGORI[(seq - 1) % FICTIONAL_KATEGORI.length];
+    const stage = seq % 3 === 0 ? "tul" : "pratul";
+
+    // Variasi firstInputAt termasuk batas jam WIB (00:30 WIB dan 23:30 WIB)
+    let firstInputAt: Date | null = null;
+    if (seq % 4 === 1) {
+      // 2026-12-28 00:30 WIB = 2026-12-27 17:30 UTC
+      firstInputAt = new Date(Date.UTC(2026, 11, 27, 17, 30, 0));
+    } else if (seq % 4 === 2) {
+      // 2026-12-28 23:30 WIB = 2026-12-28 16:30 UTC
+      firstInputAt = new Date(Date.UTC(2026, 11, 28, 16, 30, 0));
+    } else if (seq % 4 === 3) {
+      // 2026-12-29 10:15 WIB = 2026-12-29 03:15 UTC
+      firstInputAt = new Date(Date.UTC(2026, 11, 29, 3, 15, 0));
+    }
+
+    const paidAt =
+      seq % 10 === 0
+        ? new Date(Date.UTC(2026, 11, 29, 8, 0, 0))
+        : null;
+
+    const inserted = await db
+      .insert(arrears)
+      .values({
+        batchId: batch.id,
+        customerId: customer.id,
+        officerId,
+        blAwal,
+        blAkhir,
+        lbr,
+        rptag,
+        rpbk,
+        total,
+        cluster2: total >= 1_000_000 ? "> 1 JT" : "200 RB - 1 JT",
+        cluster3: lbr >= 3 ? "3+ LBR" : `${lbr} LBR`,
+        kategori,
+        stage,
+        firstInputAt,
+        paidAt,
+        extra: {},
+      })
+      .onConflictDoNothing({ target: [arrears.customerId, arrears.blAkhir] })
+      .returning({ id: arrears.id });
+
+    if (inserted.length > 0) {
+      createdCount++;
+    }
   }
 
   return createdCount;
@@ -245,7 +367,7 @@ async function main() {
   const superuserHash = await hashPassword(superuserPassword);
   const demoHash = await hashPassword(demoPassword);
 
-  await ensureUser({
+  const superuser = await ensureUser({
     name: "Superuser PT DEI",
     username: superuserUsername,
     passwordHash: superuserHash,
@@ -310,8 +432,9 @@ async function main() {
     },
   ];
 
+  const seededPetugasIds: number[] = [];
   for (const p of petugasList) {
-    await ensureUser({
+    const petugasUser = await ensureUser({
       name: p.name,
       username: p.username,
       passwordHash: demoHash,
@@ -319,17 +442,23 @@ async function main() {
       coordinatorId: p.coordinatorId,
       officeId: office.id,
     });
+    seededPetugasIds.push(petugasUser.id);
   }
 
   await seedSettings();
   const createdCustomers = await seedFictionalCustomers();
+  const createdArrears = await seedFictionalArrears(
+    superuser.id,
+    seededPetugasIds
+  );
 
   const totalOffices = (await db.select({ id: offices.id }).from(offices)).length;
   const totalUsers = (await db.select({ id: users.id }).from(users)).length;
   const totalCustomers = (await db.select({ id: customers.id }).from(customers)).length;
+  const totalArrears = (await db.select({ id: arrears.id }).from(arrears)).length;
 
   console.log(
-    `Seed selesai: offices=${totalOffices}, users=${totalUsers}, customers=${totalCustomers} (baru ditambahkan=${createdCustomers}).`
+    `Seed selesai: offices=${totalOffices}, users=${totalUsers}, customers=${totalCustomers} (baru=${createdCustomers}), arrears=${totalArrears} (baru=${createdArrears}).`
   );
 }
 

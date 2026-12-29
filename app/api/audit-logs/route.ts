@@ -37,7 +37,9 @@ export async function GET(request: Request) {
   if (
     actionParam === "create" ||
     actionParam === "update" ||
-    actionParam === "delete"
+    actionParam === "delete" ||
+    actionParam === "read" ||
+    actionParam === "unmask"
   ) {
     conditions.push(eq(auditLogs.action, actionParam));
   }

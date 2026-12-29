@@ -69,6 +69,8 @@ const ACTION_LABELS: Record<string, string> = {
   create: "Tambah (create)",
   update: "Ubah (update)",
   delete: "Nonaktifkan / Hapus (delete)",
+  unmask: "Buka Masker NIK (unmask)",
+  read: "Lihat (read)",
 };
 
 const PAGE_SIZE_OPTIONS = ["25", "50", "100"];
@@ -76,6 +78,13 @@ const PAGE_SIZE_OPTIONS = ["25", "50", "100"];
 function summarizeChange(row: AuditRow): string {
   const after = row.afterData;
   const before = row.beforeData;
+  if (row.action === "unmask") {
+    const idpel = (after?.idpel as string | undefined) ?? `#${row.entityId}`;
+    return `Membuka masker NIK pelanggan (${idpel})`;
+  }
+  if (row.action === "read") {
+    return `Melihat data ${row.entity} #${row.entityId}`;
+  }
   if (row.action === "create") {
     const label =
       (after?.name as string | undefined) ??

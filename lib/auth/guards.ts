@@ -108,6 +108,27 @@ export async function requireApiSession(
     rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
   }
 
+  // Jika endpoint khusus web dipanggil memakai Bearer token mobile yang sah (mis. akun petugas),
+  // kembalikan 403 Forbidden (bukan 401) karena pengguna terautentikasi namun tidak berhak.
+  if (!rawToken && !allowedChannels.includes("mobile")) {
+    const bearerToken = extractBearerToken(request);
+    if (bearerToken) {
+      const mobileSession = await validateSessionToken(bearerToken, ["mobile"]);
+      if (mobileSession) {
+        return {
+          ok: false,
+          response: NextResponse.json(
+            {
+              error:
+                "Akun mobile / petugas tidak memiliki izin mengakses sumber daya web ini.",
+            },
+            { status: 403 }
+          ),
+        };
+      }
+    }
+  }
+
   const session = await validateSessionToken(rawToken, allowedChannels);
   if (!session) {
     return {
