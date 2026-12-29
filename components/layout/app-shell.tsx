@@ -95,7 +95,8 @@ function SidebarContent({
       >
         {SIDEBAR_NAV_GROUPS.map((group) => {
           const visibleItems = group.items.filter(
-            (item) => webRole !== null && item.roles.includes(webRole)
+            (item) =>
+              item.available && webRole !== null && item.roles.includes(webRole)
           );
           if (visibleItems.length === 0) return null;
 

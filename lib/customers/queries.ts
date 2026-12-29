@@ -745,6 +745,14 @@ export async function getCustomerDetail(
         )
       );
     }
+    if (reportIds.length > 0) {
+      entityFilters.push(
+        and(
+          eq(auditLogs.entity, "reports"),
+          inArray(auditLogs.entityId, reportIds)
+        )
+      );
+    }
 
     const logRows = await db
       .select({

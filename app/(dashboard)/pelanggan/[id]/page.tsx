@@ -12,7 +12,10 @@ function parseId(raw: string): number | null {
 function sanitizeReturnTo(raw: string | string[] | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value) return "/pelanggan";
-  if (value.startsWith("/pelanggan") && !value.startsWith("//")) {
+  if (
+    (value.startsWith("/pelanggan") || value.startsWith("/pengesahan")) &&
+    !value.startsWith("//")
+  ) {
     return value;
   }
   return "/pelanggan";

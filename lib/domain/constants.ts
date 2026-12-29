@@ -186,7 +186,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/pengesahan",
         icon: "clipboard-check",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
       {
         label: "Tabel QA",

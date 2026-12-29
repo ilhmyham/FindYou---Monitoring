@@ -188,6 +188,23 @@ function summarizeCustomerAudit(log: NonNullable<CustomerDetailPayload["auditLog
     );
     return `Memindahkan petugas: ${oldName} → ${newName}`;
   }
+  if (
+    log.entity === "customers" &&
+    log.afterData &&
+    typeof log.afterData.promotedFromReportId === "string"
+  ) {
+    return "Mempromosikan data kontak/NIK dari laporan yang disahkan ke master pelanggan";
+  }
+  if (
+    log.entity === "reports" &&
+    log.afterData &&
+    (log.afterData.reviewStatus === "disahkan" ||
+      log.afterData.reviewStatus === "ditolak")
+  ) {
+    return log.afterData.reviewStatus === "disahkan"
+      ? "Mengesahkan laporan lapangan"
+      : "Menolak laporan lapangan";
+  }
   if (log.action === "create") {
     return `Menambahkan data ${log.entity} #${log.entityId}`;
   }
@@ -371,7 +388,7 @@ export function CustomerDetailClient({
             className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
           >
             <ArrowLeft className="size-3.5" />
-            Data Pelanggan
+            {returnTo.startsWith("/pengesahan") ? "Pengesahan" : "Data Pelanggan"}
           </Link>
           <ChevronRight className="size-3.5 text-[#94A3B8]" />
           <span className="font-mono font-medium text-[#0F172A]">
@@ -416,7 +433,9 @@ export function CustomerDetailClient({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
             >
               <ArrowLeft className="size-4" />
-              Kembali ke Daftar
+              {returnTo.startsWith("/pengesahan")
+                ? "Kembali ke Pengesahan"
+                : "Kembali ke Daftar"}
             </Link>
           </div>
         </div>
@@ -795,8 +814,15 @@ export function CustomerDetailClient({
                         Titik: {formatCoordinate(report.latitude, report.longitude)}
                       </span>
                       {report.distanceM !== null ? (
-                        <span className="tabular-nums">
+                        <span
+                          className={`tabular-nums ${
+                            report.distanceM > 100
+                              ? "font-medium text-[#92400E]"
+                              : ""
+                          }`}
+                        >
                           Jarak: {Math.round(report.distanceM)} m
+                          {report.distanceM > 100 ? " (> 100 m)" : ""}
                         </span>
                       ) : null}
                     </div>
@@ -807,7 +833,41 @@ export function CustomerDetailClient({
                       </p>
                     ) : null}
 
-                    {report.reviewerName ? (
+                    {report.reviewStatus === "ditolak" ? (
+                      <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#991B1B]">
+                        <p className="font-semibold">
+                          Ditolak
+                          {report.reviewerName
+                            ? ` oleh ${report.reviewerName}`
+                            : ""}
+                          {report.reviewedAt
+                            ? ` pada ${formatWibCompact(report.reviewedAt)}`
+                            : ""}
+                        </p>
+                        {report.reviewNote ? (
+                          <p className="mt-0.5 text-[#7F1D1D]">
+                            Alasan: {report.reviewNote}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : report.reviewStatus === "disahkan" ? (
+                      <div className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] text-[#166534]">
+                        <p className="font-medium">
+                          Disahkan
+                          {report.reviewerName
+                            ? ` oleh ${report.reviewerName}`
+                            : ""}
+                          {report.reviewedAt
+                            ? ` pada ${formatWibCompact(report.reviewedAt)}`
+                            : ""}
+                        </p>
+                        {report.reviewNote ? (
+                          <p className="mt-0.5 text-[#14532D]">
+                            Catatan: {report.reviewNote}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : report.reviewerName ? (
                       <p className="text-[12px] text-[#64748B]">
                         Ditinjau oleh{" "}
                         <span className="font-medium text-[#334155]">
@@ -914,7 +974,7 @@ export function CustomerDetailClient({
                   </div>
                   <p className="text-center text-[12px] text-[#64748B]">
                     Belum ada foto bukti lapangan. Foto terautentikasi akan
-                    tampil otomatis setelah laporan petugas masuk pada Tahap 4.
+                    tampil otomatis setelah petugas mengirim laporan lapangan.
                   </p>
                 </div>
               ) : (

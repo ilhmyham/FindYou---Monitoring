@@ -360,6 +360,11 @@ export async function PATCH(
         longitude: existing.longitude,
         distanceM: existing.distanceM,
         reviewStatus: existing.reviewStatus,
+        reviewedBy: existing.reviewedBy,
+        reviewedAt: existing.reviewedAt
+          ? existing.reviewedAt.toISOString()
+          : null,
+        reviewNote: existing.reviewNote,
       };
 
       const [updated] = await tx
@@ -436,6 +441,7 @@ export async function PATCH(
         reviewStatus: updated.reviewStatus,
         usedApprovedRequestId: consumedRequestId,
         resetFromRejected,
+        previousReviewNote: resetFromRejected ? existing.reviewNote : null,
       };
 
       await writeAuditLog(
