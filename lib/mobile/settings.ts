@@ -1,12 +1,19 @@
-import { inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { settings } from "@/db/schema";
+import {
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  DEFAULT_MAX_EDITS_PER_DAY,
+  DEFAULT_MAX_JUMP_SPEED_KMH,
+  DEFAULT_MIN_JUMP_DISTANCE_M,
+  DEFAULT_PROOF_DISTANCE_M,
+  getOperationalSettings,
+} from "@/lib/settings/config";
 
-export const DEFAULT_ATTENDANCE_RADIUS_M = 100;
-export const DEFAULT_EVIDENCE_RADIUS_M = 100;
-export const DEFAULT_MAX_JUMP_SPEED_KMH = 150;
-export const DEFAULT_MIN_JUMP_DISTANCE_M = 500;
-export const DEFAULT_MAX_EDITS_PER_DAY = 2;
+export const DEFAULT_EVIDENCE_RADIUS_M = DEFAULT_PROOF_DISTANCE_M;
+export {
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  DEFAULT_MAX_JUMP_SPEED_KMH,
+  DEFAULT_MIN_JUMP_DISTANCE_M,
+  DEFAULT_MAX_EDITS_PER_DAY,
+};
 
 export interface MobileThresholds {
   attendanceRadiusM: number;
@@ -16,65 +23,16 @@ export interface MobileThresholds {
   maxEditsPerDay: number;
 }
 
-function readPositiveNumber(
-  obj: Record<string, unknown> | null | undefined,
-  key: string,
-  fallback: number
-): number {
-  if (!obj) return fallback;
-  const raw = obj[key];
-  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
-    return raw;
-  }
-  return fallback;
-}
-
-function asRecord(val: unknown): Record<string, unknown> | null {
-  if (val && typeof val === "object" && !Array.isArray(val)) {
-    return val as Record<string, unknown>;
-  }
-  return null;
-}
-
 /**
- * Ambil ambang batas operasional mobile dari tabel `settings` dengan fallback konstanta.
+ * Ambil ambang batas operasional mobile dari tabel `settings` melalui config tunggal.
  */
 export async function getMobileThresholds(): Promise<MobileThresholds> {
-  const rows = await db
-    .select({ key: settings.key, value: settings.value })
-    .from(settings)
-    .where(inArray(settings.key, ["anomaly_thresholds", "edit_daily_limit"]));
-
-  const byKey = new Map<string, Record<string, unknown> | null>(
-    rows.map((r) => [r.key, asRecord(r.value)])
-  );
-
-  const anomalyCfg = byKey.get("anomaly_thresholds");
-  const editCfg = byKey.get("edit_daily_limit");
-
+  const cfg = await getOperationalSettings();
   return {
-    attendanceRadiusM: readPositiveNumber(
-      anomalyCfg,
-      "attendance_radius_m",
-      DEFAULT_ATTENDANCE_RADIUS_M
-    ),
-    evidenceRadiusM: readPositiveNumber(
-      anomalyCfg,
-      "evidence_radius_m",
-      DEFAULT_EVIDENCE_RADIUS_M
-    ),
-    maxJumpSpeedKmh: readPositiveNumber(
-      anomalyCfg,
-      "max_jump_speed_kmh",
-      DEFAULT_MAX_JUMP_SPEED_KMH
-    ),
-    minJumpDistanceM: readPositiveNumber(
-      anomalyCfg,
-      "min_jump_distance_m",
-      DEFAULT_MIN_JUMP_DISTANCE_M
-    ),
-    maxEditsPerDay: Math.floor(
-      readPositiveNumber(editCfg, "max_edits_per_day", DEFAULT_MAX_EDITS_PER_DAY)
-    ),
+    attendanceRadiusM: cfg.attendanceRadiusM,
+    evidenceRadiusM: cfg.proofDistanceM,
+    maxJumpSpeedKmh: cfg.maxJumpSpeedKmh,
+    minJumpDistanceM: cfg.minJumpDistanceM,
+    maxEditsPerDay: cfg.maxEditsPerDay,
   };
 }

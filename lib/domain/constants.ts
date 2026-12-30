@@ -74,12 +74,12 @@ export const FIELD_STATUS_META: Record<FieldStatus, DomainMeta> = {
 
 export const ANOMALY_TYPE_META: Record<AnomalyType, DomainMeta> = {
   tidak_absen: { label: "Tidak Absen", tone: "danger" },
-  absen_luar_radius: { label: "Absen > 100 m", tone: "danger" },
+  absen_luar_radius: { label: "Absen Luar Radius", tone: "danger" },
   lokasi_palsu: { label: "Lokasi Palsu", tone: "danger-strong" },
   lompatan_jarak: { label: "Lompatan Jarak", tone: "danger" },
   bukti_jauh: { label: "Bukti > 100 m", tone: "warning" },
   sinyal_hilang: { label: "Sinyal Hilang", tone: "warning" },
-  diam_lama: { label: "Diam > 60 mnt", tone: "neutral" },
+  diam_lama: { label: "Diam Lama", tone: "neutral" },
 };
 
 export const AUDIT_ACTION_META: Record<AuditAction, DomainMeta> = {
@@ -153,21 +153,21 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/peta",
         icon: "map-pin",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
       {
         label: "Absensi",
         href: "/absen",
         icon: "calendar-check",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
       {
         label: "Anomali",
         href: "/anomali",
         icon: "alert-triangle",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
     ],
   },
@@ -226,7 +226,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/pengaturan",
         icon: "settings",
         roles: ["superuser", "admin"],
-        available: false,
+        available: true,
       },
     ],
   },
