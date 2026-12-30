@@ -14,6 +14,7 @@ import {
   AUDIT_ACTION_META,
   BADGE_TONE_CLASSES,
   FIELD_STATUS_META,
+  RECON_STATUS_META,
   REQUEST_STATUS_META,
   REVIEW_STATUS_META,
   STAGE_META,
@@ -129,5 +130,16 @@ export function AnomalyTypeBadge({
   className?: string;
 }) {
   const meta = ANOMALY_TYPE_META[type];
+  return <StatusBadge label={meta.label} tone={meta.tone} className={className} />;
+}
+
+export function ReconStatusBadge({
+  status,
+  className,
+}: {
+  status: keyof typeof RECON_STATUS_META;
+  className?: string;
+}) {
+  const meta = RECON_STATUS_META[status];
   return <StatusBadge label={meta.label} tone={meta.tone} className={className} />;
 }

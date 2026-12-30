@@ -88,11 +88,31 @@ export const AUDIT_ACTION_META: Record<AuditAction, DomainMeta> = {
   delete: { label: "Nonaktifkan / Hapus", tone: "danger" },
   read: { label: "Lihat", tone: "neutral" },
   unmask: { label: "Buka Masker NIK", tone: "warning" },
+  export: { label: "Ekspor / Cetak", tone: "teal" },
 };
 
 export const ACCOUNT_STATUS_META = {
   active: { label: "Aktif", tone: "success" as BadgeTone },
   inactive: { label: "Nonaktif", tone: "neutral" as BadgeTone },
+};
+
+export const RECON_STATUS_META: Record<
+  | "cocok"
+  | "selisih"
+  | "tidak_ditemukan"
+  | "perlu_pilih_periode"
+  | "sudah_lunas"
+  | "duplikat"
+  | "invalid",
+  DomainMeta
+> = {
+  cocok: { label: "Cocok", tone: "success" },
+  selisih: { label: "Selisih Nominal", tone: "warning" },
+  tidak_ditemukan: { label: "Tidak Ditemukan", tone: "danger" },
+  perlu_pilih_periode: { label: "Perlu Pilih Periode", tone: "info" },
+  sudah_lunas: { label: "Sudah Lunas", tone: "teal" },
+  duplikat: { label: "Duplikat", tone: "neutral" },
+  invalid: { label: "Invalid", tone: "danger-strong" },
 };
 
 export interface NavItemConfig {
@@ -193,14 +213,14 @@ export const SIDEBAR_NAV_GROUPS: NavGroupConfig[] = [
         href: "/qa",
         icon: "table-2",
         roles: ["superuser", "admin", "koordinator"],
-        available: false,
+        available: true,
       },
       {
         label: "Rekonsiliasi",
         href: "/rekon",
         icon: "scale",
         roles: ["superuser", "admin"],
-        available: false,
+        available: true,
       },
     ],
   },

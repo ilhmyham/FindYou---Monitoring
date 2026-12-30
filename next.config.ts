@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  serverExternalPackages: ["exceljs"],
+  serverExternalPackages: ["exceljs", "@react-pdf/renderer"],
   cacheComponents: false,
   partialPrefetching: false,
   turbopack: {

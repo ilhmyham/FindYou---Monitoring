@@ -10,6 +10,8 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  FileDown,
+  FileText,
   History,
   Lock,
   MapPin,
@@ -173,6 +175,9 @@ interface CustomerDetailClientProps {
 function summarizeCustomerAudit(log: NonNullable<CustomerDetailPayload["auditLogs"]>[number]): string {
   if (log.action === "unmask") {
     return "Membuka masker NIK pelanggan";
+  }
+  if (log.action === "export") {
+    return `Mencetak / mengekspor dokumen (${log.entity})`;
   }
   if (
     log.entity === "arrears" &&
@@ -427,7 +432,16 @@ export function CustomerDetailClient({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <a
+              href={`/api/pdf/customer/${customer.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-[#1E40AF]"
+            >
+              <FileDown className="size-4" />
+              Cetak PDF
+            </a>
             <Link
               href={returnTo}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
@@ -798,9 +812,24 @@ export function CustomerDetailClient({
                           </span>
                         ) : null}
                       </div>
-                      <span className="text-[12px] text-[#475569] tabular-nums">
-                        {formatWibDateTime(report.capturedAt)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {report.status === "padam" ||
+                        report.status === "copot_mcb" ||
+                        report.status === "bongkar" ? (
+                          <a
+                            href={`/api/pdf/ba-bongkar/${report.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 text-[11.5px] font-medium text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                          >
+                            <FileText className="size-3" />
+                            BA Bongkar / Eksekusi
+                          </a>
+                        ) : null}
+                        <span className="text-[12px] text-[#475569] tabular-nums">
+                          {formatWibDateTime(report.capturedAt)}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#475569]">

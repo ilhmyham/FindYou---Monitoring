@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Eye,
   Lock,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -31,6 +32,7 @@ import {
   StageBadge,
   StatusBadge,
 } from "@/components/domain/status-badge";
+import { BulkPdfDialog } from "@/components/qa/bulk-pdf-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -212,6 +214,7 @@ export function CustomersListClient({
   const [loadedQueryKey, setLoadedQueryKey] = React.useState<string>("");
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [bulkPdfOpen, setBulkPdfOpen] = React.useState(false);
   const [filterOptions, setFilterOptions] = React.useState<FilterOptions>({
     officers: [],
     coordinators: [],
@@ -520,6 +523,90 @@ export function CustomersListClient({
     return qs ? `${pathname}?${qs}` : pathname;
   }, [pathname, searchParams]);
 
+  // Query string filter yang diteruskan ke /api/pdf/bulk dan /api/exports/qa
+  const bulkFilterQueryString = React.useMemo(() => {
+    const params = new URLSearchParams();
+    if (qParam.trim()) params.set("q", qParam.trim());
+    if (kodeBaca !== "all") params.set("kodeBaca", kodeBaca);
+    if (firstInputFrom) params.set("firstInputFrom", firstInputFrom);
+    if (firstInputTo) params.set("firstInputTo", firstInputTo);
+    if (officerId !== "all") params.set("officerId", officerId);
+    if (currentUserRole === "koordinator") {
+      if (coordinatorId === "mine") {
+        params.set("scope", "mine");
+      } else {
+        params.set("scope", "all");
+        if (coordinatorId !== "all") params.set("coordinatorId", coordinatorId);
+      }
+    } else if (coordinatorId !== "all") {
+      params.set("coordinatorId", coordinatorId);
+    }
+    if (stage !== "all") params.set("stage", stage);
+    if (kategori !== "all") params.set("kategori", kategori);
+    if (period !== "all") params.set("period", period);
+    if (status !== "all") params.set("status", status);
+    if (paid !== "all") params.set("paid", paid);
+    return params.toString();
+  }, [
+    coordinatorId,
+    currentUserRole,
+    firstInputFrom,
+    firstInputTo,
+    kategori,
+    kodeBaca,
+    officerId,
+    paid,
+    period,
+    qParam,
+    stage,
+    status,
+  ]);
+
+  const bulkFilterSummaryItems = React.useMemo(() => {
+    const items: Array<{ label: string; value: string }> = [];
+    if (qParam.trim()) items.push({ label: "Pencarian", value: qParam.trim() });
+    if (kodeBaca !== "all") items.push({ label: "Kode Baca", value: kodeBaca });
+    if (coordinatorId !== "all") {
+      items.push({ label: "Koordinator", value: selectedCoordinatorLabel });
+    }
+    if (officerId !== "all") {
+      items.push({ label: "Petugas", value: selectedOfficerLabel });
+    }
+    if (stage !== "all") {
+      items.push({ label: "Tahap", value: STAGE_LABELS[stage] ?? stage });
+    }
+    if (kategori !== "all") items.push({ label: "Kategori", value: kategori });
+    if (period !== "all") items.push({ label: "Periode", value: period });
+    if (status !== "all") {
+      items.push({ label: "Status", value: selectedStatusLabel });
+    }
+    if (paid !== "all") {
+      items.push({ label: "Pembayaran", value: PAID_LABELS[paid] ?? paid });
+    }
+    if (firstInputFrom || firstInputTo) {
+      items.push({
+        label: "First Input (WIB)",
+        value: `${firstInputFrom || "..."} s.d. ${firstInputTo || "..."}`,
+      });
+    }
+    return items;
+  }, [
+    coordinatorId,
+    firstInputFrom,
+    firstInputTo,
+    kategori,
+    kodeBaca,
+    officerId,
+    paid,
+    period,
+    qParam,
+    selectedCoordinatorLabel,
+    selectedOfficerLabel,
+    selectedStatusLabel,
+    stage,
+    status,
+  ]);
+
   return (
     <div className="space-y-4">
       {/* Header halaman + indikator polling 10 detik halus */}
@@ -559,6 +646,17 @@ export function CustomersListClient({
               className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
             />
             Segarkan
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setBulkPdfOpen(true)}
+            className="h-9 gap-1.5 border-[#CBD5E1] bg-white text-[13px] font-medium text-[#1D4ED8] hover:border-[#BFDBFE] hover:bg-[#EFF6FF]"
+          >
+            <Printer className="size-4" />
+            Cetak PDF Massal
           </Button>
         </div>
       </div>
@@ -1259,6 +1357,20 @@ export function CustomersListClient({
           </div>
         </div>
       </div>
+
+      {/* Dialog Cetak PDF Massal Terfilter (FR-27) */}
+      <BulkPdfDialog
+        open={bulkPdfOpen}
+        onOpenChange={setBulkPdfOpen}
+        totalFiltered={total}
+        filterQueryString={bulkFilterQueryString}
+        filterSummaryItems={bulkFilterSummaryItems}
+        excelExportHref={
+          bulkFilterQueryString
+            ? `/api/exports/qa?${bulkFilterQueryString}`
+            : "/api/exports/qa"
+        }
+      />
     </div>
   );
 }

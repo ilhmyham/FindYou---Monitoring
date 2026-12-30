@@ -208,7 +208,11 @@ function SidebarContent({
 export function AppShell({ user, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const isFullWidthPage = pathname === "/peta" || pathname.startsWith("/peta/");
+  const isFullWidthPage =
+    pathname === "/peta" ||
+    pathname.startsWith("/peta/") ||
+    pathname === "/qa" ||
+    pathname.startsWith("/qa/");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
 

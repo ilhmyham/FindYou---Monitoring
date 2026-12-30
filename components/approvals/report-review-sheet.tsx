@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  FileText,
   Lock,
   MapPin,
   ShieldCheck,
@@ -205,13 +206,28 @@ export function ReportReviewSheet({
                       {formatRupiah(report.total)}
                     </span>
                   </span>
-                  <Link
-                    href={`/pelanggan/${report.customerId}?returnTo=/pengesahan`}
-                    className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
-                  >
-                    Detail Pelanggan
-                    <ExternalLink className="size-3.5" />
-                  </Link>
+                  <span className="flex items-center gap-3">
+                    {report.status === "padam" ||
+                    report.status === "copot_mcb" ||
+                    report.status === "bongkar" ? (
+                      <a
+                        href={`/api/pdf/ba-bongkar/${report.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[11.5px] font-medium text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                      >
+                        <FileText className="size-3.5" />
+                        Cetak BA
+                      </a>
+                    ) : null}
+                    <Link
+                      href={`/pelanggan/${report.customerId}?returnTo=/pengesahan`}
+                      className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
+                    >
+                      Detail Pelanggan
+                      <ExternalLink className="size-3.5" />
+                    </Link>
+                  </span>
                 </SheetDescription>
               </SheetHeader>
 

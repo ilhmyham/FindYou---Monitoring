@@ -70,6 +70,7 @@ const ACTION_LABELS: Record<string, string> = {
   update: "Ubah (update)",
   delete: "Nonaktifkan / Hapus (delete)",
   unmask: "Buka Masker NIK (unmask)",
+  export: "Ekspor / Cetak (export)",
   read: "Lihat (read)",
 };
 
@@ -81,6 +82,13 @@ function summarizeChange(row: AuditRow): string {
   if (row.action === "unmask") {
     const idpel = (after?.idpel as string | undefined) ?? `#${row.entityId}`;
     return `Membuka masker NIK pelanggan (${idpel})`;
+  }
+  if (row.action === "export") {
+    const rowCount = after?.rowCount;
+    const format = (after?.format as string | undefined) ?? row.entity;
+    return typeof rowCount === "number"
+      ? `Ekspor/cetak ${format} (${rowCount.toLocaleString("id-ID")} baris)`
+      : `Ekspor/cetak ${format} (${row.entityId})`;
   }
   if (row.action === "read") {
     return `Melihat data ${row.entity} #${row.entityId}`;

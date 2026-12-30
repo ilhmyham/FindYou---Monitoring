@@ -1,21 +1,26 @@
 const WIB_TIMEZONE = "Asia/Jakarta";
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
-  timeZone: WIB_TIMEZONE,
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
+const MONTH_NAMES_SHORT_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
 
-const compactDateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
+const wibDateTimePartsFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: WIB_TIMEZONE,
-  day: "2-digit",
-  month: "2-digit",
   year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
@@ -28,18 +33,35 @@ const wibDatePartsFormatter = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+function getWibParts(date: Date) {
+  const parts = wibDateTimePartsFormatter.formatToParts(date);
+  const get = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? "00";
+  const hourRaw = get("hour");
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: hourRaw === "24" ? "00" : hourRaw,
+    minute: get("minute"),
+  };
+}
+
 function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
 /**
  * Format standar WIB: "30 Des 2026, 09.15 WIB"
+ * Deterministik menggunakan formatToParts agar SSR dan seluruh browser selalu identik.
  */
 export function formatWibDateTime(value: Date | string | null | undefined): string {
   if (!value) return "—";
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return `${dateTimeFormatter.format(date)} WIB`;
+  const { year, month, day, hour, minute } = getWibParts(date);
+  const monthLabel = MONTH_NAMES_SHORT_ID[Number(month) - 1] ?? month;
+  return `${day} ${monthLabel} ${year}, ${hour}.${minute} WIB`;
 }
 
 /**
@@ -49,11 +71,8 @@ export function formatWibCompact(value: Date | string | null | undefined): strin
   if (!value) return "—";
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return "—";
-  const formatted = compactDateTimeFormatter
-    .format(date)
-    .replace(",", "")
-    .replace(".", ":");
-  return `${formatted} WIB`;
+  const { year, month, day, hour, minute } = getWibParts(date);
+  return `${day}/${month}/${year} ${hour}:${minute} WIB`;
 }
 
 /**

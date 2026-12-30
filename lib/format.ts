@@ -17,7 +17,7 @@ const rupiahFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
-const wibTimeOnlyFormatter = new Intl.DateTimeFormat("id-ID", {
+const wibTimeOnlyFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jakarta",
   hour: "2-digit",
   minute: "2-digit",
@@ -65,12 +65,50 @@ export function formatPhonePlain(phone: string | null | undefined): string {
 
 /**
  * Format jam WIB untuk indikator polling: "09.15.40 WIB"
+ * Menggunakan formatToParts agar 100% deterministik antara SSR (Node) dan semua browser.
  */
 export function formatWibTimeOnly(value: Date | string | null | undefined): string {
   if (!value) return "—";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return `${wibTimeOnlyFormatter.format(date)} WIB`;
+  const parts = wibTimeOnlyFormatter.formatToParts(date);
+  const hourRaw = parts.find((p) => p.type === "hour")?.value ?? "00";
+  const hh = hourRaw === "24" ? "00" : hourRaw;
+  const mm = parts.find((p) => p.type === "minute")?.value ?? "00";
+  const ss = parts.find((p) => p.type === "second")?.value ?? "00";
+  return `${hh}.${mm}.${ss} WIB`;
+}
+
+/**
+ * Format persentase lokal Indonesia dengan tanda koma dan 1 angka desimal (default).
+ * Deterministik tanpa bergantung pada perbedaan ICU antara server dan browser.
+ * Contoh: 0.2 -> "0,2%", 76.5 -> "76,5%"
+ */
+export function formatPercentId(
+  value: number | null | undefined,
+  fractionDigits = 1
+): string {
+  const safe =
+    value === null || value === undefined || !Number.isFinite(value)
+      ? 0
+      : value;
+  const fixed = Math.abs(safe).toFixed(fractionDigits);
+  const [intPart, decPart] = fixed.split(".");
+  const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const sign = safe < 0 && Number(fixed) > 0 ? "-" : "";
+  return decPart !== undefined
+    ? `${sign}${groupedInt},${decPart}%`
+    : `${sign}${groupedInt}%`;
+}
+
+/**
+ * Format tanggal YYYY-MM-DD menjadi dd/MM/yyyy sesuai DESIGN.md.
+ */
+export function formatWibDateId(value: string | null | undefined): string {
+  if (!value) return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 /**

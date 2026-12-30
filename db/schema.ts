@@ -67,6 +67,13 @@ export const anomalyTypeEnum = pgEnum("anomaly_type", [
 
 export const sessionChannelEnum = pgEnum("session_channel", ["web", "mobile"]);
 
+export const paymentMatchStatusEnum = pgEnum("payment_match_status", [
+  "cocok",
+  "selisih",
+  "tidak_ditemukan",
+  "perlu_pilih_periode",
+]);
+
 export const offices = pgTable("offices", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
   name: text("name").notNull(),
@@ -412,22 +419,44 @@ export const anomalies = pgTable(
   ]
 );
 
-export const payments = pgTable("payments", {
-  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
-  arrearsId: bigint("arrears_id", { mode: "number" }).references(
-    () => arrears.id
-  ),
-  idpel: varchar("idpel", { length: 12 }),
-  externalRef: text("external_ref"),
-  dedupeKey: text("dedupe_key").notNull().unique(),
-  amount: bigint("amount", { mode: "number" }).notNull(),
-  paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
-  sourceFile: text("source_file").notNull(),
-  approvedBy: bigint("approved_by", { mode: "number" }).references(
-    () => users.id
-  ),
-  approvedAt: timestamp("approved_at", { withTimezone: true }),
-});
+export const payments = pgTable(
+  "payments",
+  {
+    id: bigint("id", { mode: "number" })
+      .generatedAlwaysAsIdentity()
+      .primaryKey(),
+    arrearsId: bigint("arrears_id", { mode: "number" }).references(
+      () => arrears.id
+    ),
+    idpel: varchar("idpel", { length: 12 }),
+    blAkhir: char("bl_akhir", { length: 6 }),
+    externalRef: text("external_ref"),
+    dedupeKey: text("dedupe_key").notNull().unique(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
+    sourceFile: text("source_file").notNull(),
+    matchStatus: paymentMatchStatusEnum("match_status")
+      .notNull()
+      .default("cocok"),
+    matchNote: text("match_note"),
+    uploadedBy: bigint("uploaded_by", { mode: "number" }).references(
+      () => users.id
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    approvedBy: bigint("approved_by", { mode: "number" }).references(
+      () => users.id
+    ),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_payments_arrears_id").on(table.arrearsId),
+    index("idx_payments_approved_at").on(table.approvedAt),
+    index("idx_payments_paid_at").on(table.paidAt),
+    index("idx_payments_match_status").on(table.matchStatus),
+  ]
+);
 
 export const auditLogs = pgTable(
   "audit_logs",
@@ -450,7 +479,7 @@ export const auditLogs = pgTable(
   (table) => [
     check(
       "audit_logs_action_check",
-      sql`${table.action} IN ('create', 'update', 'delete', 'read', 'unmask')`
+      sql`${table.action} IN ('create', 'update', 'delete', 'read', 'unmask', 'export')`
     ),
     index("idx_audit_logs_created_at").on(table.createdAt),
     index("idx_audit_logs_actor_id").on(table.actorId),
@@ -470,3 +499,5 @@ export type ReviewStatus = (typeof reviewStatusEnum.enumValues)[number];
 export type RequestStatus = (typeof requestStatusEnum.enumValues)[number];
 export type AnomalyType = (typeof anomalyTypeEnum.enumValues)[number];
 export type SessionChannel = (typeof sessionChannelEnum.enumValues)[number];
+export type PaymentMatchStatus =
+  (typeof paymentMatchStatusEnum.enumValues)[number];
